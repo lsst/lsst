@@ -74,9 +74,16 @@ fi
 ./scripts/lsstinstall -n -v 14.0.0 -y 3.14 | grepf '\$ conda activate lsst-scipipe-14\.0\.0-py314$'
 ./scripts/lsstinstall -n -v 14.0.0 -y 3.14 -R \
     | grepf '\$ conda activate lsst-scipipe-14\.0\.0-rsp-py314$'
-# -y implies source-only; published tarballs are built for one python.
+# -y reads tarballs from a per-python binary root, never the default one.
 ./scripts/lsstinstall -n -v 14.0.0 -y 3.14 \
+    | grepf "\$ echo https://eups\.lsst\.cloud/stack/.*/conda-system/miniconda3-py38_4\.9\.2-14\.0\.0-py314|https://eups\.lsst\.cloud/stack/src > \$EUPS_PATH/pkgroot"
+./scripts/lsstinstall -n -v 14.0.0 -y 3.14 -S \
+    | grepf "\$ echo https://eups\.lsst\.cloud/stack/.*/conda-system/miniconda3-py38_4\.9\.2-14\.0\.0-py314 > \$EUPS_PATH/pkgroot"
+./scripts/lsstinstall -n -v 14.0.0 -y 3.14 -B \
     | grepf "\$ echo https://eups\.lsst\.cloud/stack/src > \$EUPS_PATH/pkgroot"
+# An unpinned install keeps the default binary root.
+./scripts/lsstinstall -n -v 14.0.0 \
+    | grepf "\$ echo https://eups\.lsst\.cloud/stack/.*/conda-system/miniconda3-py38_4\.9\.2-14\.0\.0|https://eups\.lsst\.cloud/stack/src > \$EUPS_PATH/pkgroot"
 # Exact environments already pin python, so -y is refused rather than ignored.
 xfail ./scripts/lsstinstall -n -X w_2021_50 -y 3.14
 xfail ./scripts/lsstinstall -n -v cb4e2dc -y 3.14
