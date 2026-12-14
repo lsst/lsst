@@ -62,9 +62,10 @@ usage: lsstinstall [-n]
            version, eg. "3.14".  rubin-env selects the officially supported
            python by default, so this option is not needed for normal use.
            The environment name gains a "-py<version>" suffix, and binary
-           "tarball" eups packages are disabled because published tarballs are
-           built only for the officially supported python.  Not available with
-           -X or a hash ref, whose exact environments already pin python.
+           "tarball" eups packages are read from a matching "-py<version>"
+           binary root, since tarballs are built separately for each python.
+           Not available with -X or a hash ref, whose exact environments
+           already pin python.
     -p CONDA_PATH
         -- Specify the path to the conda installation.
            If a conda installation already exists there, it will be used.
@@ -296,14 +297,15 @@ if [ -n "$python_pin" ] && { [ "$exact" = true ] || [ -n "$env_hash" ]; }; then
     fail "-y is not available for exact environments (-X) or pre-rubin-env refs ($rubinenv_version)"
 fi
 
-# Published binary eups packages are built only for the officially supported
-# python.  Their extension modules are ABI-untagged and link no libpython, so a
-# mismatched interpreter loads them and then fails unpredictably rather than
-# cleanly -- fall back to source packages instead.
+# Binary eups packages are built separately for each python.  Their extension
+# modules are ABI-untagged and link no libpython, so a mismatched interpreter
+# loads them and then fails unpredictably rather than cleanly.  A pinned python
+# therefore reads tarballs only from its own "-py<version>" binary root, never
+# from the default one.
+python_suffix=
 if [ -n "$python_pin" ]; then
     echo "Note: -y overrides the python version rubin-env would select."
-    echo "Binary tarball eups packages are disabled; building from source."
-    use_tarball=false
+    python_suffix="-py$(echo "$python_pin" | tr -d .)"
 fi
 
 # Determine EUPS binary root
@@ -312,18 +314,18 @@ get_binary_root () {
     case "$arch" in
         x86_64)
             if [ "$platform" = "Linux" ]; then
-                eups_platform="redhat/el7/conda-system/${1}-$rubinenv_version"
+                eups_platform="redhat/el7/conda-system/${1}-${rubinenv_version}${python_suffix}"
             else
-                eups_platform="osx/10.9/conda-system/${1}-$rubinenv_version"
+                eups_platform="osx/10.9/conda-system/${1}-${rubinenv_version}${python_suffix}"
             fi
             echo "$eups_root/${eups_platform}"
             ;;
         arm64)
-            eups_platform="osx/14-arm/conda-system/${1}-$rubinenv_version"
+            eups_platform="osx/14-arm/conda-system/${1}-${rubinenv_version}${python_suffix}"
         echo "$eups_root/${eups_platform}"
             ;;
         aarch64)
-            eups_platform="redhat/el8-arm/conda-system/${1}-$rubinenv_version"
+            eups_platform="redhat/el8-arm/conda-system/${1}-${rubinenv_version}${python_suffix}"
         echo "$eups_root/${eups_platform}"
             ;;
         *)
@@ -355,9 +357,7 @@ if [ "$use_rsp" = true ]; then
     rubinenv_pkg=rubin-env-rsp
     rubinenv_name="${rubinenv_name}-rsp"
 fi
-if [ -n "$python_pin" ]; then
-    rubinenv_name="${rubinenv_name}-py$(echo "$python_pin" | tr -d .)"
-fi
+rubinenv_name="${rubinenv_name}${python_suffix}"
 
 if [ -d "$conda_path/envs/$rubinenv_name" ]; then
     echo "Using existing environment $rubinenv_name"
