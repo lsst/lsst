@@ -10,12 +10,12 @@ jobs:
       matrix:
         shell: [bash, zsh]
         option: ["", "-B"]
-        os: [macos-14, macos-latest]
+        os: [macos-15, macos-latest]
         include:
-        - os: macos-14
-          devel: "/Applications/Xcode_14.3.app/Contents/Developer"
+        - os: macos-15
+          devel: "/Applications/Xcode_16.4.app/Contents/Developer"
         - os: macos-latest
-          devel: "/Applications/Xcode_15.3.app/Contents/Developer"
+          devel: "/Applications/Xcode_26.6.app/Contents/Developer"
     name: macOS lsstinstall test
     runs-on: ${{ matrix.os }}
     steps:
@@ -60,4 +60,3 @@ jobs:
           ../scripts/lsstinstall -T w_latest
           . ./loadLSST.bash
           eups distrib install -t w_latest base
-
